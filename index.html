@@ -1,0 +1,380 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>WindPaste</title>
+<meta name="claude:search" content="WindPaste is a pastebin-style site with accounts. People sign up with a username, log in, and save text or code snippets as public, unlisted or private pastes with expiry times and syntax highlighting. It has an Explore page of public pastes and a My pastes page. Sky-blue and navy design with light and dark themes. Similar to Pastebin or PasteDrop.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: signed-out visitors see a navy wind-streak panel beside a sign-up/log-in card; members get a top bar (New, Explore, My pastes) over a single content column. */
+:root{
+  --bg:#e9f1f6; --surface:#ffffff; --ink:#122431; --muted:#566f7e; --line:#cfdfe8;
+  --accent:#0a7c99; --accent-ink:#ffffff; --accent-soft:#d6edf4; --danger:#b3372f; --ok:#0a7a4b;
+  --navy:#0e2a38; --navy-ink:#e8f4f9; --streak:#5fc6df;
+  --code-bg:#f5fafc; --tok-k:#8a3ffc; --tok-s:#0a7a4b; --tok-n:#b45309; --tok-c:#7a8d99; --tok-f:#0a6ab0;
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a171e; --surface:#11242e; --ink:#e4eef3; --muted:#8aa3b1; --line:#213947; --accent:#43c3e0; --accent-ink:#06222b; --accent-soft:#16384a; --danger:#ff8a80; --ok:#6fdc9f;
+  --navy:#0b2230; --navy-ink:#e8f4f9; --streak:#43c3e0;
+  --code-bg:#0d1f29; --tok-k:#c4a1ff; --tok-s:#6fdc9f; --tok-n:#ffb86b; --tok-c:#6f8a98; --tok-f:#7cc4ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a171e; --surface:#11242e; --ink:#e4eef3; --muted:#8aa3b1; --line:#213947; --accent:#43c3e0; --accent-ink:#06222b; --accent-soft:#16384a; --danger:#ff8a80; --ok:#6fdc9f;
+  --navy:#0b2230; --navy-ink:#e8f4f9; --streak:#43c3e0;
+  --code-bg:#0d1f29; --tok-k:#c4a1ff; --tok-s:#6fdc9f; --tok-n:#ffb86b; --tok-c:#6f8a98; --tok-f:#7cc4ff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1040px;margin:0 auto;padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--font-display);font-weight:700;font-size:1.35rem;letter-spacing:-.02em}
+.brand svg{width:32px;height:32px}
+.brand b{color:var(--accent)}
+nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+nav a.tab{padding:7px 12px;border-radius:6px;text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem}
+nav a.tab:hover{color:var(--ink);background:var(--accent-soft)}
+nav a.tab[aria-current=page]{color:var(--accent);background:var(--accent-soft)}
+.who{display:flex;align-items:center;gap:8px;margin-left:8px;padding-left:12px;border-left:1px solid var(--line)}
+.who img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.who span{font-weight:600;font-size:.9rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1,h2{font-family:var(--font-display);letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(1.6rem,4vw,2.1rem);line-height:1.15;margin:0 0 6px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:62ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=password],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+textarea{font-family:var(--font-mono);font-size:13.5px;line-height:1.55;min-height:300px;resize:vertical;tab-size:2;white-space:pre}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.field{min-width:0}
+.btn{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:5px 10px;font-size:.85rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list li{border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 6px;text-decoration:none;color:var(--ink);border-radius:6px}
+.list a:hover{background:var(--accent-soft)}
+.list .main{min-width:0}
+.list .t{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .m{font-size:.82rem;color:var(--muted)}
+.empty{color:var(--muted);margin:0}
+.pill{display:inline-block;font-size:.7rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.view-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.meta{color:var(--muted);font-size:.85rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.code{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--code-bg);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:70vh;font-family:var(--font-mono);font-size:13.5px;line-height:1.6}
+.code .ln{padding:12px 10px 12px 14px;text-align:right;color:var(--tok-c);user-select:none;border-right:1px solid var(--line);white-space:pre;position:sticky;left:0;background:var(--code-bg)}
+.code pre{margin:0;padding:12px 16px;white-space:pre}
+.hljs-keyword,.hljs-built_in,.hljs-literal,.hljs-selector-tag,.hljs-tag{color:var(--tok-k)}
+.hljs-string,.hljs-attr,.hljs-regexp,.hljs-template-variable{color:var(--tok-s)}
+.hljs-number,.hljs-symbol,.hljs-meta{color:var(--tok-n)}
+.hljs-comment,.hljs-quote{color:var(--tok-c);font-style:italic}
+.hljs-title,.hljs-function,.hljs-name,.hljs-section,.hljs-type{color:var(--tok-f)}
+.notice{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 12px;border-radius:0 6px 6px 0;font-size:.9rem;margin-bottom:14px}
+.notice.warn{border-color:var(--danger)}
+.err{color:var(--danger);min-height:1.4em;font-size:.88rem;margin:8px 0 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-weight:600;font-size:.9rem;z-index:20}
+.foot{margin-top:32px;color:var(--muted);font-size:.82rem;max-width:70ch}
+/* signed-out screen */
+.auth{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+@media(max-width:780px){.auth{grid-template-columns:minmax(0,1fr)}}
+.hero{position:relative;background:var(--navy);color:var(--navy-ink);padding:44px 34px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .streak{fill:none;stroke:var(--streak);stroke-linecap:round;opacity:.5}
+.hero h1{position:relative;font-size:clamp(2rem,5vw,3rem);line-height:1.05;margin:0 0 12px;color:var(--navy-ink)}
+.hero p{position:relative;margin:0;max-width:40ch;color:color-mix(in srgb,var(--navy-ink) 78%,transparent)}
+.hero ul{position:relative;list-style:none;padding:0;margin:18px 0 0;display:grid;gap:6px;font-size:.92rem}
+.hero li::before{content:"";display:inline-block;width:14px;height:2px;background:var(--streak);margin-right:10px;vertical-align:middle;border-radius:2px}
+.card{padding:32px 30px;display:flex;flex-direction:column;justify-content:center}
+.tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--bg);padding:4px;border-radius:8px}
+.tabs button{flex:1;font:inherit;font-weight:600;border:0;background:transparent;color:var(--muted);padding:8px;border-radius:6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.card .btn.primary{width:100%;justify-content:center;padding:10px}
+.small-print{color:var(--muted);font-size:.8rem;margin:14px 0 0}
+@media(prefers-reduced-motion:no-preference){
+  .hero .streak{stroke-dasharray:420 900;animation:drift 9s linear infinite}
+  .hero .streak:nth-child(2){animation-duration:12s;animation-delay:-4s}
+  .hero .streak:nth-child(3){animation-duration:15s;animation-delay:-8s}
+  @keyframes drift{to{stroke-dashoffset:-1320}}
+  .panel{animation:rise .25s ease-out}@keyframes rise{from{opacity:.4;transform:translateY(4px)}}
+}
+</style>
+
+<div class="wrap">
+  <header id="hdr"></header>
+  <main id="view"><p class="empty">Connecting to your Claude account…</p></main>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+(function(){
+  var LANGS=[["auto","Auto-detect"],["plaintext","Plain text"],["javascript","JavaScript"],["typescript","TypeScript"],["python","Python"],["html","HTML"],["css","CSS"],["json","JSON"],["bash","Shell"],["sql","SQL"],["java","Java"],["c","C"],["cpp","C++"],["csharp","C#"],["go","Go"],["rust","Rust"],["php","PHP"],["ruby","Ruby"],["yaml","YAML"],["markdown","Markdown"]];
+  var EXPIRY=[["600000","10 minutes"],["3600000","1 hour"],["86400000","1 day"],["604800000","1 week"],["0","Never"]];
+  var VIS={public:"Public (listed on Explore)",unlisted:"Unlisted (anyone with the link)",private:"Private (only you)"};
+  var view=document.getElementById("view"),hdr=document.getElementById("hdr"),foot=document.getElementById("foot");
+  var S={db:null,user:null,id:null,me:null,profile:null,canWrite:true,ready:false,unavailable:"",loggedIn:false,subscribed:false,
+    priv:new Map(),mine:new Map(),pub:new Map(),profiles:new Map(),got:{},authTab:"signup",justMade:null,lookup:null,cred:null,attempts:0};
+  var memOut=false;
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function langName(v){for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===v)return LANGS[i][1];return v}
+  function opts(list,sel){return list.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===sel?' selected':'')+'>'+o[1]+'</option>'}).join("")}
+  function ago(t){var d=(Date.now()-t)/1000;if(d<60)return "just now";if(d<3600)return Math.floor(d/60)+" min ago";if(d<86400)return Math.floor(d/3600)+" h ago";return Math.floor(d/86400)+" d ago"}
+  function left(t){if(!t)return "No expiry";var d=(t-Date.now())/1000;if(d<3600)return "Expires in "+Math.max(1,Math.ceil(d/60))+" min";if(d<86400)return "Expires in "+Math.ceil(d/3600)+" h";return "Expires in "+Math.ceil(d/86400)+" d"}
+  function rid(){var c="abcdefghjkmnpqrstuvwxyz23456789",s="";for(var i=0;i<10;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+  function toast(msg){var t=document.createElement("div");t.className="toast";t.textContent=msg;t.setAttribute("role","status");document.body.appendChild(t);setTimeout(function(){t.remove()},2400)}
+  function copy(text,ok){
+    function fb(){var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(ok)}catch(e){toast("Select the text and copy it manually")}ta.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){toast(ok)},fb);else fb();
+  }
+  function getOut(){try{return sessionStorage.getItem("wp.out")==="1"}catch(e){return memOut}}
+  function setOut(v){memOut=v;try{v?sessionStorage.setItem("wp.out","1"):sessionStorage.removeItem("wp.out")}catch(e){}}
+  var memIn=false;
+  function getIn(){try{return sessionStorage.getItem("wp.in")==="1"}catch(e){return memIn}}
+  function setIn(v){memIn=v;try{v?sessionStorage.setItem("wp.in","1"):sessionStorage.removeItem("wp.in")}catch(e){}}
+  function expired(p){return p.expires&&p.expires<Date.now()}
+  function b64(buf){var s="";new Uint8Array(buf).forEach(function(b){s+=String.fromCharCode(b)});return btoa(s)}
+  function derive(pw,saltB64){
+    var salt=saltB64?Uint8Array.from(atob(saltB64),function(c){return c.charCodeAt(0)}):crypto.getRandomValues(new Uint8Array(16));
+    return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},k,256)}).then(function(bits){return {salt:b64(salt),hash:b64(bits)}});
+  }
+  function ownerName(uid){var p=S.profiles.get(uid);return p&&p.username?p.username:"Unknown member"}
+  function wrap(d){var o=d.data();o.id=d.id;return o}
+  function route(){var h=location.hash.replace("#","");return h.indexOf("paste-")===0?{name:"paste",pid:h.slice(6)}:{name:h||"new"}}
+
+  /* ---------- header ---------- */
+  function renderHeader(){
+    var r=route().name,navh="";
+    if(S.loggedIn){
+      navh='<a class="tab" href="#new"'+(r==="new"?' aria-current="page"':'')+'>New paste</a><a class="tab" href="#explore"'+(r==="explore"?' aria-current="page"':'')+'>Explore</a><a class="tab" href="#mine"'+(r==="mine"?' aria-current="page"':'')+'>My pastes</a>'+
+        '<div class="who"><img alt="" src="'+esc(S.me.avatarUrl)+'"><span>'+esc(S.profile.username)+'</span><button class="btn small" data-act="logout" type="button">Log out</button></div>';
+    }
+    hdr.innerHTML='<a class="brand" href="#new" aria-label="WindPaste home"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--accent)"/><path d="M8 15h17a4 4 0 1 0-4-4M8 21h23a4 4 0 1 1-4 4M8 27h11" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round"/></svg><span>Wind<b>Paste</b></span></a>'+
+      '<nav>'+navh+'<button class="btn small" data-act="theme" type="button" style="margin-left:8px">Theme</button></nav>';
+    foot.textContent=S.loggedIn?"Your WindPaste account is tied to your Claude sign-in. Private pastes are visible only to you. Public and unlisted pastes can be opened by anyone with access to this page.":"";
+  }
+
+  /* ---------- signed-out screen ---------- */
+  function renderAuth(){
+    var hasProfile=!!S.profile,tab=S.authTab,h='<div class="auth"><div class="hero">'+
+      '<svg viewBox="0 0 500 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="streak" d="M-20 90 C120 40 220 150 360 90 S480 60 540 80" stroke-width="3"/><path class="streak" d="M-20 170 C100 130 200 220 330 170 S470 150 540 170" stroke-width="2"/><path class="streak" d="M-20 250 C140 200 230 300 380 240 S480 230 540 250" stroke-width="4"/></svg>'+
+      '<h1>Paste it. Share it. Let it blow away.</h1><p>A quick place for code and text, with expiry times, private pastes and syntax highlighting.</p>'+
+      '<ul><li>Public, unlisted or private</li><li>Expires in minutes, days or never</li><li>Highlighting for 19 languages</li></ul></div><div class="card">';
+    if(S.unavailable){
+      h+='<h2>Sign in to Claude to continue</h2><p class="empty">'+esc(S.unavailable)+'</p>';
+    }else{
+      h+='<div class="tabs" role="tablist"><button role="tab" data-act="tab" data-tab="signup" aria-selected="'+(tab==="signup")+'">Sign up</button><button role="tab" data-act="tab" data-tab="login" aria-selected="'+(tab==="login")+'">Log in</button></div>';
+      if(tab==="login"){
+        if(hasProfile)h+=loginHtml();
+        else h+='<h2>No account yet</h2><p class="empty" style="margin-bottom:16px">This Claude sign-in has no WindPaste account. Create one in a few seconds.</p><button class="btn primary" data-act="tab" data-tab="signup" type="button">Go to sign up</button>';
+      }else{
+        if(hasProfile)h+='<h2>You already have an account</h2><p class="empty" style="margin-bottom:16px">You signed up as <b>'+esc(S.profile.username)+'</b>. Log in to continue.</p><button class="btn primary" data-act="tab" data-tab="login" type="button">Log in as '+esc(S.profile.username)+'</button>';
+        else if(!S.canWrite)h+='<h2>View-only access</h2><p class="empty">Creating an account needs Contributor access to this page. Ask the page owner to change your access.</p>';
+        else h+='<h2>Create your account</h2><form id="signup" autocomplete="off"><label for="un">Choose a username</label><input type="text" id="un" maxlength="24" placeholder="e.g. gustwriter" required><div style="height:12px"></div><label for="pw">Password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password" required><div style="height:12px"></div><label for="pw2">Repeat password</label><input type="password" id="pw2" autocomplete="new-password" required><p class="err" id="err" role="alert"></p><button class="btn primary" type="submit">Create account</button></form>';
+      }
+      h+='<p class="small-print">Your password adds a lock on top of your Claude sign-in. It cannot be recovered, so keep it somewhere safe.</p>';
+    }
+    view.innerHTML=h+'</div></div>';
+    var f=document.getElementById("signup");
+    if(f)f.addEventListener("submit",function(e){e.preventDefault();signup(document.getElementById("un").value.trim(),document.getElementById("pw").value,document.getElementById("pw2").value)});
+    var lf=document.getElementById("login");
+    if(lf)lf.addEventListener("submit",function(e){e.preventDefault();login(document.getElementById("pw").value)});
+    var sf=document.getElementById("setpw");
+    if(sf)sf.addEventListener("submit",function(e){e.preventDefault();setpw(document.getElementById("pw").value,document.getElementById("pw2").value)});
+  }
+  function loginHtml(){
+    if(S.cred)return '<h2>Welcome back, '+esc(S.profile.username)+'</h2><form id="login" autocomplete="off"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required><p class="err" id="err" role="alert"></p><button class="btn primary" type="submit">Log in</button></form>';
+    return '<h2>Set a password</h2><p class="empty" style="margin-bottom:12px">Your account <b>'+esc(S.profile.username)+'</b> has no password yet. Choose one to continue.</p><form id="setpw" autocomplete="off"><label for="pw">New password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password" required><div style="height:12px"></div><label for="pw2">Repeat password</label><input type="password" id="pw2" autocomplete="new-password" required><p class="err" id="err" role="alert"></p><button class="btn primary" type="submit">Save password and continue</button></form>';
+  }
+  function saveCred(pw){
+    return derive(pw).then(function(r){var c={salt:r.salt,hash:r.hash,created:Date.now()};return S.db.doc("data/users/"+S.id+"/account").set(c).then(function(){S.cred=c})});
+  }
+  function login(pw){
+    var err=document.getElementById("err");
+    if(!pw){err.textContent="Enter your password.";return}
+    err.textContent="Checking…";
+    setTimeout(function(){
+      derive(pw,S.cred.salt).then(function(r){
+        if(r.hash===S.cred.hash){S.attempts=0;startSession();toast("Logged in as "+S.profile.username)}
+        else{S.attempts++;err.textContent="That password is not right."}
+      },function(){err.textContent="Passwords are not available in this browser."});
+    },Math.min(S.attempts*1000,8000));
+  }
+  function setpw(pw,pw2){
+    var err=document.getElementById("err");
+    if(pw.length<8){err.textContent="Use a password of at least 8 characters.";return}
+    if(pw!==pw2){err.textContent="The passwords do not match.";return}
+    err.textContent="";
+    saveCred(pw).then(function(){startSession();toast("Password saved")},function(){err.textContent="Could not save the password. Try again."});
+  }
+  function signup(name,pw,pw2){
+    var err=document.getElementById("err");
+    if(!/^[A-Za-z0-9_-]{3,24}$/.test(name)){err.textContent="Use 3 to 24 letters, numbers, hyphens or underscores.";return}
+    for(var v of S.profiles.values())if(v.username&&v.username.toLowerCase()===name.toLowerCase()){err.textContent="That username is taken. Try another.";return}
+    err.textContent="";
+    if(pw.length<8){err.textContent="Use a password of at least 8 characters.";return}
+    if(pw!==pw2){err.textContent="The passwords do not match.";return}
+    err.textContent="";
+    saveCred(pw).then(function(){return S.db.doc("profiles/"+S.id).set({username:name,created:Date.now()})}).then(function(){
+      S.profile={username:name,created:Date.now()};startSession();toast("Welcome to WindPaste, "+name);
+    },function(){err.textContent="Could not create the account. Check your connection and try again."});
+  }
+
+  /* ---------- session ---------- */
+  function startSession(){
+    setIn(true);S.loggedIn=true;subscribe();
+    if(!location.hash||location.hash==="#")location.hash="new";
+    renderAll();
+  }
+  function onErr(){S.unavailable||0}
+  function subscribe(){
+    if(S.subscribed)return;S.subscribed=true;
+    var db=S.db,id=S.id;
+    function mark(k){S.got[k]=true}
+    db.collection("profiles").onSnapshot(function(sn){S.profiles=new Map(sn.docs.map(function(d){return [d.id,d.data()]}));mark("profiles");refresh()},onErr);
+    db.collection("pastes").where("owner","==",id).onSnapshot(function(sn){S.mine=new Map(sn.docs.map(function(d){return [d.id,wrap(d)]}));mark("mine");prune();refresh()},onErr);
+    db.collection("pastes").where("visibility","==","public").limit(100).onSnapshot(function(sn){S.pub=new Map(sn.docs.map(function(d){return [d.id,wrap(d)]}));mark("pub");refresh()},onErr);
+    db.collection("data/users/"+id).onSnapshot(function(sn){S.priv=new Map(sn.docs.filter(function(d){return d.id!=="account"}).map(function(d){return [d.id,wrap(d)]}));mark("priv");prune();refresh()},onErr);
+  }
+  var pruning=false;
+  function prune(){
+    if(pruning)return;pruning=true;
+    var jobs=[];
+    S.mine.forEach(function(p,k){if(expired(p))jobs.push(S.db.doc("pastes/"+k))});
+    S.priv.forEach(function(p,k){if(expired(p))jobs.push(S.db.collection("data/users/"+S.id).doc(k))});
+    jobs.reduce(function(a,ref){return a.then(function(){return ref.delete()}).catch(function(){})},Promise.resolve()).then(function(){pruning=false});
+  }
+  function refresh(){var n=route().name;if(S.loggedIn&&(n==="explore"||n==="mine"||n==="paste"&&!S.lookup))renderMain()}
+  function find(pid){return S.priv.get(pid)||S.mine.get(pid)||S.pub.get(pid)||null}
+
+  /* ---------- pages ---------- */
+  function loadingNote(k){return S.got[k]?"":'<p class="empty">Loading…</p>'}
+  function renderNew(){
+    if(!S.canWrite){view.innerHTML='<div class="panel"><h1>View-only access</h1><p class="lede">Saving pastes needs Contributor access to this page.</p></div>';return}
+    view.innerHTML='<h1>New paste</h1><p class="lede">Hello, '+esc(S.profile.username)+'. Paste code or text, choose who can see it and how long it lasts.</p>'+
+    '<form class="panel" id="f" autocomplete="off"><div class="field"><label for="title">Title</label><input type="text" id="title" placeholder="Untitled paste" maxlength="80"></div>'+
+    '<div class="field" style="margin-top:12px"><label for="content">Content</label><textarea id="content" spellcheck="false" placeholder="Paste or type here…" required></textarea></div>'+
+    '<div class="opts"><div class="field"><label for="lang">Language</label><select id="lang">'+opts(LANGS,"auto")+'</select></div>'+
+    '<div class="field"><label for="exp">Expires</label><select id="exp">'+opts(EXPIRY,"86400000")+'</select></div>'+
+    '<div class="field"><label for="vis">Visibility</label><select id="vis"><option value="public">'+VIS.public+'</option><option value="unlisted">'+VIS.unlisted+'</option><option value="private">'+VIS.private+'</option></select></div></div>'+
+    '<div class="row"><button class="btn primary" type="submit" id="go">Create paste</button><span class="meta" id="count">0 characters</span></div></form>';
+    var ta=document.getElementById("content");
+    if(S.fork){document.getElementById("title").value=S.fork.title;ta.value=S.fork.content;document.getElementById("lang").value=S.fork.lang;S.fork=null}
+    function cnt(){document.getElementById("count").textContent=ta.value.length.toLocaleString()+" characters"}cnt();
+    ta.addEventListener("input",cnt);
+    ta.addEventListener("keydown",function(e){if(e.key==="Tab"){e.preventDefault();var s=ta.selectionStart;ta.value=ta.value.slice(0,s)+"  "+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2}});
+    document.getElementById("f").addEventListener("submit",function(e){
+      e.preventDefault();
+      var content=ta.value;
+      if(!content.trim()){toast("Add some content first");ta.focus();return}
+      if(content.length>200000){toast("That is too long. The limit is 200,000 characters.");return}
+      var exp=parseInt(document.getElementById("exp").value,10),vis=document.getElementById("vis").value,pid=rid();
+      var data={title:document.getElementById("title").value.trim(),content:content,lang:document.getElementById("lang").value,visibility:vis,owner:S.id,created:Date.now(),expires:exp?Date.now()+exp:0};
+      var btn=document.getElementById("go");btn.disabled=true;btn.textContent="Saving…";
+      var ref=vis==="private"?S.db.collection("data/users/"+S.id).doc(pid):S.db.doc("pastes/"+pid);
+      ref.set(data).then(function(){data.id=pid;(vis==="private"?S.priv:S.mine).set(pid,data);S.justMade=pid;location.hash="paste-"+pid},
+        function(){btn.disabled=false;btn.textContent="Create paste";toast("Could not save. Check your connection and try again.")});
+    });
+  }
+  function listItems(arr,showOwner){
+    if(!arr.length)return null;
+    return '<ul class="list">'+arr.map(function(p){
+      return '<li><a href="#paste-'+p.id+'"><span class="main"><span class="t">'+esc(p.title||"Untitled paste")+'</span><span class="m">'+esc(langName(p.lang))+' · '+(showOwner?'by '+esc(ownerName(p.owner))+' · ':'')+ago(p.created)+'</span></span><span class="pill">'+(p.visibility==="public"?"Public":p.visibility==="unlisted"?"Unlisted":"Private")+'</span></a></li>'}).join("")+'</ul>';
+  }
+  function renderExplore(){
+    var arr=Array.from(S.pub.values()).filter(function(p){return !expired(p)}).sort(function(a,b){return b.created-a.created});
+    view.innerHTML='<h1>Explore</h1><p class="lede">Public pastes from everyone on WindPaste, newest first.</p><div class="panel">'+(listItems(arr,true)||(S.got.pub?'<p class="empty">No public pastes yet. <a href="#new">Create the first one.</a></p>':loadingNote("pub")))+'</div>';
+  }
+  function renderMine(){
+    var arr=Array.from(S.mine.values()).concat(Array.from(S.priv.values())).filter(function(p){return !expired(p)}).sort(function(a,b){return b.created-a.created});
+    var ready=S.got.mine&&S.got.priv;
+    view.innerHTML='<h1>My pastes</h1><p class="lede">Everything you have saved, including private pastes only you can see.</p><div class="panel">'+(listItems(arr,false)||(ready?'<p class="empty">You have no pastes yet. <a href="#new">Create one.</a></p>':'<p class="empty">Loading…</p>'))+'</div>';
+  }
+  function renderPaste(pid){
+    var p=find(pid);
+    if(!p){
+      if(S.lookup!==pid){
+        S.lookup=pid;view.innerHTML='<p class="empty">Loading paste…</p>';
+        S.db.doc("pastes/"+pid).get().then(function(sn){
+          if(S.lookup!==pid)return;S.lookup=null;
+          if(sn.exists){var o=wrap(sn);S.pub.set(pid,o);renderMain()}else notFound();
+        },function(){S.lookup=null;notFound()});
+      }
+      return;
+    }
+    S.lookup=null;
+    if(expired(p)){notFound("This paste has expired.");return}
+    var mineP=p.owner===S.id,notice="";
+    if(S.justMade===pid){notice='<div class="notice">Paste created.'+(p.visibility==="private"?' Only you can open it.':' Copy the link to share it.')+'</div>';S.justMade=null}
+    var res;
+    try{res=p.lang==="auto"?hljs.highlightAuto(p.content):hljs.highlight(p.content,{language:p.lang==="html"?"xml":p.lang,ignoreIllegals:true})}catch(e){res=null}
+    var body=res?res.value:esc(p.content),n=p.content.split("\n").length,nums="";
+    for(var i=1;i<=n;i++)nums+=i+"\n";
+    var shown=p.lang==="auto"&&res&&res.language?res.language:p.lang;
+    view.innerHTML=notice+'<div class="view-head"><div><h1>'+esc(p.title||"Untitled paste")+'</h1><div class="meta"><span class="pill">'+esc(langName(shown))+'</span><span>by '+esc(mineP?S.profile.username:ownerName(p.owner))+'</span><span>'+n+' line'+(n>1?'s':'')+'</span><span>'+ago(p.created)+'</span><span>'+left(p.expires)+'</span><span class="pill">'+(p.visibility==="public"?"Public":p.visibility==="unlisted"?"Unlisted":"Private")+'</span></div></div>'+
+      '<div class="row"><button class="btn" data-act="copycode" type="button">Copy code</button><button class="btn" data-act="copylink" type="button">Copy link</button><button class="btn" data-act="raw" type="button">Raw</button><button class="btn" data-act="fork" type="button">Fork</button>'+(mineP?'<button class="btn danger" data-act="del" type="button">Delete</button>':'')+'</div></div>'+
+      '<div class="code"><div class="ln">'+nums+'</div><pre><code id="codeEl">'+body+'</code></pre></div>';
+    S.cur={p:p,body:body,raw:false};
+  }
+  function notFound(msg){view.innerHTML='<div class="panel"><h1>Paste not found</h1><p class="lede">'+esc(msg||"It may have been deleted, expired, or is private to someone else.")+'</p><a class="btn primary" href="#new">Create a new paste</a></div>'}
+
+  function renderMain(){
+    renderHeader();
+    var r=route();
+    if(r.name==="paste")renderPaste(r.pid);
+    else if(r.name==="explore")renderExplore();
+    else if(r.name==="mine")renderMine();
+    else renderNew();
+  }
+  function renderAll(){
+    if(!S.ready){renderHeader();return}
+    if(!S.loggedIn){renderHeader();renderAuth();return}
+    renderMain();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click",function(e){
+    var el=e.target.closest("[data-act]");if(!el)return;
+    var a=el.getAttribute("data-act");
+    if(a==="theme"){var root=document.documentElement;var dark=root.getAttribute("data-theme")?root.getAttribute("data-theme")==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;root.setAttribute("data-theme",dark?"light":"dark")}
+    else if(a==="tab"){S.authTab=el.getAttribute("data-tab");renderAuth()}
+    else if(a==="logout"){setIn(false);S.loggedIn=false;S.authTab="login";location.hash="";renderAll()}
+    else if(a==="copycode"&&S.cur)copy(S.cur.p.content,"Code copied");
+    else if(a==="copylink")copy(location.href,"Link copied");
+    else if(a==="raw"&&S.cur){S.cur.raw=!S.cur.raw;document.getElementById("codeEl").innerHTML=S.cur.raw?esc(S.cur.p.content):S.cur.body;el.textContent=S.cur.raw?"Highlighted":"Raw"}
+    else if(a==="fork"&&S.cur){S.fork={title:(S.cur.p.title||"Untitled")+" (fork)",content:S.cur.p.content,lang:S.cur.p.lang};location.hash="new"}
+    else if(a==="del"&&S.cur){
+      if(!el.dataset.sure){el.dataset.sure="1";el.textContent="Click again to delete";setTimeout(function(){el.dataset.sure="";el.textContent="Delete"},3000);return}
+      var p=S.cur.p;if(p.owner!==S.id)return;
+      var ref=p.visibility==="private"?S.db.collection("data/users/"+S.id).doc(p.id):S.db.doc("pastes/"+p.id);
+      ref.delete().then(function(){S.mine.delete(p.id);S.priv.delete(p.id);S.pub.delete(p.id);S.cur=null;location.hash="mine";toast("Paste deleted")},function(){toast("Could not delete. Try again.")});
+    }
+  });
+  window.addEventListener("hashchange",function(){if(S.loggedIn){S.lookup=null;renderMain();window.scrollTo(0,0)}});
+
+  /* ---------- boot ---------- */
+  renderHeader();
+  function unavailable(msg){S.ready=true;S.unavailable=msg;renderAll()}
+  var slow=setTimeout(function(){if(!S.ready)view.innerHTML='<p class="empty">Still connecting. If this stays here, open the page from claude.ai while signed in.</p>'},10000);
+  if(!window.claude||!window.claude.use){clearTimeout(slow);unavailable("Open this page from claude.ai while signed in to use WindPaste accounts.");return}
+  Promise.all([window.claude.use("db"),window.claude.use("user")]).then(function(r){
+    clearTimeout(slow);S.db=r[0];S.user=r[1];
+    if(!S.db||!S.user){unavailable("Sign in to claude.ai and open this page there. WindPaste needs your Claude account to keep your pastes.");return}
+    return Promise.all([S.user.id(),S.user.me(),S.user.can("data.write")]).then(function(v){
+      S.id=v[0];S.me=v[1];S.canWrite=v[2]!==false;
+      if(!S.id){unavailable("No Claude identity was found for this visit. Sign in to claude.ai and reload.");return}
+      return Promise.all([S.db.doc("profiles/"+S.id).get(),S.db.doc("data/users/"+S.id+"/account").get()]).then(function(rs){var sn=rs[0];S.cred=rs[1].exists?rs[1].data():null;
+        S.profile=sn.exists?sn.data():null;S.ready=true;
+        if(S.profile&&S.cred&&getIn())startSession();
+        else{S.authTab=S.profile?"login":"signup";renderAll()}
+      });
+    });
+  }).catch(function(){clearTimeout(slow);unavailable("Could not reach your account. Reload the page and try again.")});
+})();
+</script>
+
+</body></html>
